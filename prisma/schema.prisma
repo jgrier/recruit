@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id    String @id @default(cuid())
+  name  String
+  email String @unique
+  role  String // "RECRUITER" | "JOB_SEEKER"
+
+  jobSeekerProfile  JobSeekerProfile?
+  recruiterProfile  RecruiterProfile?
+  swipesMade        Swipe[]  @relation("SwipesMade")
+  swipesReceived    Swipe[]  @relation("SwipesReceived")
+  matchesAsUser1    Match[]  @relation("MatchUser1")
+  matchesAsUser2    Match[]  @relation("MatchUser2")
+
+  createdAt DateTime @default(now())
+}
+
+model JobSeekerProfile {
+  id          String @id @default(cuid())
+  userId      String @unique
+  user        User   @relation(fields: [userId], references: [id])
+  skills      String // comma-separated
+  bio         String
+  yearsOfExp  Int
+  desiredRole String
+}
+
+model RecruiterProfile {
+  id             String @id @default(cuid())
+  userId         String @unique
+  user           User   @relation(fields: [userId], references: [id])
+  companyName    String
+  jobTitle       String
+  requiredSkills String // comma-separated
+  jobDescription String
+}
+
+model Swipe {
+  id        String @id @default(cuid())
+  swiperId  String
+  targetId  String
+  direction String // "LEFT" | "RIGHT"
+
+  swiper User @relation("SwipesMade", fields: [swiperId], references: [id])
+  target User @relation("SwipesReceived", fields: [targetId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([swiperId, targetId])
+}
+
+model Match {
+  id      String @id @default(cuid())
+  user1Id String
+  user2Id String
+
+  user1 User @relation("MatchUser1", fields: [user1Id], references: [id])
+  user2 User @relation("MatchUser2", fields: [user2Id], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([user1Id, user2Id])
+}
